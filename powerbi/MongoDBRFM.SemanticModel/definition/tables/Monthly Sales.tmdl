@@ -1,0 +1,116 @@
+table 'Monthly Sales'
+	lineageTag: 10000000-0000-0000-0000-000000000060
+
+	measure 'Monthly Revenue (RM)' = SUM('Monthly Sales'[Revenue (RM)])
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-0000000000a0
+
+	measure 'Monthly Completed Orders' = SUM('Monthly Sales'[Orders Completed])
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-0000000000a1
+
+	measure 'Monthly Orders Placed' = SUM('Monthly Sales'[Orders Placed])
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-0000000000a2
+
+	measure 'Monthly Buying Customers' = SUM('Monthly Sales'[Customers Who Bought])
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-0000000000a3
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		isKey
+		formatString: mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000061
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-000000000062
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Month
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000063
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Start'
+
+	column 'Orders Placed'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000064
+		summarizeBy: sum
+		sourceColumn: Orders Placed
+
+	column 'Orders Completed'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000065
+		summarizeBy: sum
+		sourceColumn: Orders Completed
+
+	column 'Orders Cancelled'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000066
+		summarizeBy: sum
+		sourceColumn: Orders Cancelled
+
+	column 'Orders Refunded'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000067
+		summarizeBy: sum
+		sourceColumn: Orders Refunded
+
+	column 'Customers Who Bought'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000068
+		summarizeBy: sum
+		sourceColumn: Customers Who Bought
+
+	column 'Revenue (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000069
+		summarizeBy: sum
+		sourceColumn: Revenue (RM)
+
+	column 'Average Basket (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000006a
+		summarizeBy: average
+		sourceColumn: Average Basket (RM)
+
+	partition 'Monthly Sales' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataRoot & "\monthly_sales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {
+				        {"month_start", type date}, {"order_year", Int64.Type}, {"order_month", type text},
+				        {"orders", Int64.Type}, {"completed_orders", Int64.Type}, {"cancelled_orders", Int64.Type},
+				        {"refunded_orders", Int64.Type}, {"unique_customers", Int64.Type},
+				        {"net_revenue_rm", type number}, {"avg_order_value_rm", type number}
+				    }),
+				    MonthLabel = Table.TransformColumns(Typed, {{"order_month", each Date.ToText(Date.FromText(_ & "-01"), "MMM yyyy", "en-US"), type text}}),
+				    Renamed = Table.RenameColumns(MonthLabel, {
+				        {"month_start", "Month Start"}, {"order_year", "Year"}, {"order_month", "Month"},
+				        {"orders", "Orders Placed"}, {"completed_orders", "Orders Completed"},
+				        {"cancelled_orders", "Orders Cancelled"}, {"refunded_orders", "Orders Refunded"},
+				        {"unique_customers", "Customers Who Bought"}, {"net_revenue_rm", "Revenue (RM)"},
+				        {"avg_order_value_rm", "Average Basket (RM)"}
+				    })
+				in
+				    Renamed
+

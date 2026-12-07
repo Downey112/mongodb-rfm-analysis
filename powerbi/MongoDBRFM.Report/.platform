@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "MongoDBRFM Report"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3f5a1c2e-6b74-4d18-9a11-5c0e9d2a7b41"
+  }
+}

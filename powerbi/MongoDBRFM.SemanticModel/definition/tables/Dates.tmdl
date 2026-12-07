@@ -1,0 +1,52 @@
+table Dates
+	lineageTag: 10000000-0000-0000-0000-000000000002
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000003
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-000000000004
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Month
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000005
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Order'
+
+	column 'Month Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-000000000006
+		summarizeBy: none
+		sourceColumn: Month Order
+
+	partition Dates = m
+		mode: import
+		source =
+				let
+				    Start = #date(2024, 1, 1),
+				    End = #date(2025, 12, 31),
+				    DayCount = Duration.Days(End - Start) + 1,
+				    DateList = List.Dates(Start, DayCount, #duration(1, 0, 0, 0)),
+				    ToTable = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}),
+				    TypedDate = Table.TransformColumnTypes(ToTable, {{"Date", type date}}),
+				    AddYear = Table.AddColumn(TypedDate, "Year", each Date.Year([Date]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddYear, "Month", each Date.ToText([Date], "MMM yyyy", "en-US"), type text),
+				    AddMonthOrder = Table.AddColumn(AddMonth, "Month Order", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type)
+				in
+				    AddMonthOrder
+

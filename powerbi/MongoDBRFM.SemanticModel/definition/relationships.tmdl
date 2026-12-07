@@ -1,0 +1,12 @@
+relationship 'Customers to Orders'
+	fromColumn: Orders.'Customer ID'
+	toColumn: Customers.'Customer ID'
+
+relationship 'Dates to Orders'
+	fromColumn: Orders.'Order Date'
+	toColumn: Dates.Date
+
+relationship 'Dates to Monthly Sales'
+	fromColumn: 'Monthly Sales'.'Month Start'
+	toColumn: Dates.Date
+

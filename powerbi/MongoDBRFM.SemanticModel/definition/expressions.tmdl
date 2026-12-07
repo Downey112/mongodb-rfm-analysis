@@ -1,0 +1,5 @@
+expression DataRoot = "C:\path\to\mongodb-rfm-analysis\data\output" meta [IsParameterQuery=true, List={"C:\path\to\mongodb-rfm-analysis\data\output"}, DefaultValue="C:\path\to\mongodb-rfm-analysis\data\output", IsParameterQueryRequired=true, Type="Text"]
+	lineageTag: 10000000-0000-0000-0000-000000000001
+
+	annotation PBI_ResultType = Text
+

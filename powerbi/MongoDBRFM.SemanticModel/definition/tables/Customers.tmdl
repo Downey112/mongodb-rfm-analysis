@@ -1,0 +1,153 @@
+table Customers
+	lineageTag: 10000000-0000-0000-0000-000000000010
+
+	measure 'Number of Customers' = COUNTROWS(Customers)
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000050
+
+	measure 'Share of Customers' = DIVIDE(COUNTROWS(Customers), CALCULATE(COUNTROWS(Customers), ALL(Customers[Segment])))
+		formatString: 0.0%
+		lineageTag: 10000000-0000-0000-0000-000000000051
+
+	measure 'Average Engagement Score' = AVERAGE(Customers[Engagement Score])
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-000000000052
+
+	measure 'Champion Customers' = CALCULATE(COUNTROWS(Customers), Customers[Segment] = "Champions")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000053
+
+	measure 'Lost Customers' = CALCULATE(COUNTROWS(Customers), Customers[Segment] = "Lost")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000054
+
+	column 'Customer ID'
+		dataType: string
+		isKey
+		lineageTag: 10000000-0000-0000-0000-000000000011
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+	column State
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000012
+		summarizeBy: none
+		sourceColumn: State
+
+	column 'Sales Channel'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000013
+		summarizeBy: none
+		sourceColumn: Sales Channel
+
+	/// Behaviour type the simulator used to generate the customer.
+	column 'Shopper Type'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000014
+		summarizeBy: none
+		sourceColumn: Shopper Type
+
+	column 'Signup Date'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000015
+		summarizeBy: none
+		sourceColumn: Signup Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Snapshot Date'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000016
+		summarizeBy: none
+		sourceColumn: Snapshot Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Recency: days from the last completed order to the snapshot date.
+	column 'Days Since Last Order'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000017
+		summarizeBy: sum
+		sourceColumn: Days Since Last Order
+
+	/// Frequency: distinct completed orders.
+	column 'Number of Orders'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000018
+		summarizeBy: sum
+		sourceColumn: Number of Orders
+
+	/// Monetary: net revenue from completed orders.
+	column 'Total Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000019
+		summarizeBy: sum
+		sourceColumn: Total Spend (RM)
+
+	column 'Total Spend (sen)'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-00000000001a
+		summarizeBy: sum
+		sourceColumn: Total Spend (sen)
+
+	column Cluster
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-00000000001b
+		summarizeBy: none
+		sourceColumn: Cluster
+
+	column 'Engagement Score'
+		dataType: double
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-00000000001c
+		summarizeBy: average
+		sourceColumn: Engagement Score
+
+	column Segment
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-00000000001d
+		summarizeBy: none
+		sourceColumn: Segment
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataRoot & "\customer_segments.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {
+				        {"customer_id", type text}, {"state", type text}, {"channel", type text}, {"archetype", type text},
+				        {"signup_date", type date}, {"snapshot_date", type date},
+				        {"recency_days", Int64.Type}, {"frequency", Int64.Type}, {"monetary_rm", type number},
+				        {"monetary_cents", Int64.Type}, {"cluster", type text}, {"engagement_score", type number}, {"segment", type text}
+				    }),
+				    Relabel = (value as nullable text, pairs as list) as nullable text =>
+				        let
+				            hit = List.Select(pairs, each _{0} = value)
+				        in
+				            if value = null then null
+				            else if List.Count(hit) > 0 then hit{0}{1}
+				            else Text.Proper(Text.Replace(Text.Replace(value, "_", " "), "-", " ")),
+				    Relabelled = Table.TransformColumns(Typed, {
+				        {"customer_id", each Text.Replace(_, "-", ""), type text},
+				        {"channel", each Relabel(_, {{"ios_app", "iOS App"}, {"android_app", "Android App"}, {"web", "Website"}}), type text},
+				        {"archetype", each Relabel(_, {{"at_risk", "At Risk"}, {"loyal", "Loyal"}, {"occasional", "Occasional"}, {"regular", "Regular"}}), type text},
+				        {"cluster", each "Cluster " & _, type text}
+				    }),
+				    Renamed = Table.RenameColumns(Relabelled, {
+				        {"customer_id", "Customer ID"}, {"state", "State"}, {"channel", "Sales Channel"},
+				        {"archetype", "Shopper Type"}, {"signup_date", "Signup Date"}, {"snapshot_date", "Snapshot Date"},
+				        {"recency_days", "Days Since Last Order"}, {"frequency", "Number of Orders"},
+				        {"monetary_rm", "Total Spend (RM)"}, {"monetary_cents", "Total Spend (sen)"},
+				        {"cluster", "Cluster"}, {"engagement_score", "Engagement Score"}, {"segment", "Segment"}
+				    })
+				in
+				    Renamed
+

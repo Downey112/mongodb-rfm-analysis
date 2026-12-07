@@ -1,0 +1,191 @@
+table Orders
+	lineageTag: 10000000-0000-0000-0000-000000000030
+
+	measure 'Net Revenue (RM)' = CALCULATE(SUM(Orders[Order Total (RM)]), Orders[Order Status] = "Completed")
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000070
+
+	measure 'Completed Orders' = CALCULATE(COUNTROWS(Orders), Orders[Order Status] = "Completed")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000071
+
+	measure 'Unique Customers' = CALCULATE(DISTINCTCOUNT(Orders[Customer ID]), Orders[Order Status] = "Completed")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000072
+
+	measure 'Average Order Value (RM)' = DIVIDE([Net Revenue (RM)], [Completed Orders])
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000073
+
+	measure 'Total Orders' = COUNTROWS(Orders)
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000074
+
+	measure 'Completion Rate' = DIVIDE([Completed Orders], [Total Orders])
+		formatString: 0.0%
+		lineageTag: 10000000-0000-0000-0000-000000000075
+
+	measure 'Cancelled Orders' = CALCULATE(COUNTROWS(Orders), Orders[Order Status] = "Cancelled")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000076
+
+	measure 'Refunded Orders' = CALCULATE(COUNTROWS(Orders), Orders[Order Status] = "Refunded")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000077
+
+	measure 'Share of Revenue' = DIVIDE([Net Revenue (RM)], CALCULATE([Net Revenue (RM)], ALL(Customers[Segment])))
+		formatString: 0.0%
+		lineageTag: 10000000-0000-0000-0000-000000000078
+
+	column 'Order ID'
+		dataType: string
+		isKey
+		lineageTag: 10000000-0000-0000-0000-000000000031
+		summarizeBy: none
+		sourceColumn: Order ID
+
+	column 'Customer ID'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000032
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+	column 'Order Date'
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000033
+		summarizeBy: none
+		sourceColumn: Order Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Order Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-000000000034
+		summarizeBy: none
+		sourceColumn: Order Year
+
+	column 'Order Month'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000035
+		summarizeBy: none
+		sourceColumn: Order Month
+		sortByColumn: 'Month Start'
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		formatString: mmm yyyy
+		lineageTag: 10000000-0000-0000-0000-000000000036
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Order Status'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000037
+		summarizeBy: none
+		sourceColumn: Order Status
+
+	column 'Sales Channel'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000038
+		summarizeBy: none
+		sourceColumn: Sales Channel
+
+	column State
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000039
+		summarizeBy: none
+		sourceColumn: State
+
+	column 'Main Category'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-00000000003a
+		summarizeBy: none
+		sourceColumn: Main Category
+
+	column 'Items in Order'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-00000000003b
+		summarizeBy: sum
+		sourceColumn: Items in Order
+
+	column 'Subtotal (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000003c
+		summarizeBy: sum
+		sourceColumn: Subtotal (RM)
+
+	column 'Shipping (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000003d
+		summarizeBy: sum
+		sourceColumn: Shipping (RM)
+
+	column 'Discount (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000003e
+		summarizeBy: sum
+		sourceColumn: Discount (RM)
+
+	column 'Order Total (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000003f
+		summarizeBy: sum
+		sourceColumn: Order Total (RM)
+
+	/// Yes for completed orders; cancelled and refunded orders are excluded.
+	column 'Counts Towards RFM'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-000000000040
+		summarizeBy: none
+		sourceColumn: Counts Towards RFM
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataRoot & "\orders_clean.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {
+				        {"order_id", type text}, {"customer_id", type text}, {"order_date", type date},
+				        {"order_year", Int64.Type}, {"order_month", type text}, {"month_start", type date},
+				        {"status", type text}, {"is_valid", type logical}, {"channel", type text}, {"state", type text},
+				        {"primary_category", type text}, {"n_items", Int64.Type}, {"subtotal_rm", type number},
+				        {"shipping_rm", type number}, {"discount_rm", type number}, {"total_rm", type number}
+				    }),
+				    Relabel = (value as nullable text, pairs as list) as nullable text =>
+				        let
+				            hit = List.Select(pairs, each _{0} = value)
+				        in
+				            if value = null then null
+				            else if List.Count(hit) > 0 then hit{0}{1}
+				            else Text.Proper(Text.Replace(Text.Replace(value, "_", " "), "-", " ")),
+				    Relabelled = Table.TransformColumns(Typed, {
+				        {"order_id", each Text.Replace(_, "-", ""), type text},
+				        {"customer_id", each Text.Replace(_, "-", ""), type text},
+				        {"status", each Relabel(_, {{"completed", "Completed"}, {"cancelled", "Cancelled"}, {"refunded", "Refunded"}}), type text},
+				        {"channel", each Relabel(_, {{"ios_app", "iOS App"}, {"android_app", "Android App"}, {"web", "Website"}}), type text},
+				        {"primary_category", each Relabel(_, {{"beauty", "Beauty"}, {"electronics", "Electronics"}, {"fashion", "Fashion"}, {"groceries", "Groceries"}, {"home_living", "Home & Living"}, {"sports", "Sports"}}), type text}
+				    }),
+				    MonthLabel = Table.TransformColumns(Relabelled, {{"order_month", each Date.ToText(Date.FromText(_ & "-01"), "MMM yyyy", "en-US"), type text}}),
+				    ValidLabel = Table.AddColumn(MonthLabel, "Counts Towards RFM", each if [is_valid] then "Yes" else "No", type text),
+				    NoFlag = Table.RemoveColumns(ValidLabel, {"is_valid"}),
+				    Renamed = Table.RenameColumns(NoFlag, {
+				        {"order_id", "Order ID"}, {"customer_id", "Customer ID"}, {"order_date", "Order Date"},
+				        {"order_year", "Order Year"}, {"order_month", "Order Month"}, {"month_start", "Month Start"},
+				        {"status", "Order Status"}, {"channel", "Sales Channel"}, {"state", "State"},
+				        {"primary_category", "Main Category"}, {"n_items", "Items in Order"}, {"subtotal_rm", "Subtotal (RM)"},
+				        {"shipping_rm", "Shipping (RM)"}, {"discount_rm", "Discount (RM)"}, {"total_rm", "Order Total (RM)"}
+				    })
+				in
+				    Renamed
+
