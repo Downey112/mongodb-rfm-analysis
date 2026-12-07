@@ -1,0 +1,41 @@
+table 'Silhouette by Segment Count'
+	lineageTag: 10000000-0000-0000-0000-0000000000c0
+
+	measure 'Silhouette Score' = MAX('Silhouette by Segment Count'[Silhouette])
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-000000000100
+
+	column 'Number of Segments'
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-0000000000c1
+		summarizeBy: none
+		sourceColumn: Number of Segments
+
+	column Silhouette
+		dataType: double
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-0000000000c2
+		summarizeBy: average
+		sourceColumn: Silhouette
+
+	column 'Segments Tried'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-0000000000c3
+		summarizeBy: none
+		sourceColumn: Segments Tried
+		sortByColumn: 'Number of Segments'
+
+	partition 'Silhouette by Segment Count' = m
+		mode: import
+		source =
+				let
+				    Source = Json.Document(File.Contents(DataRoot & "\data_quality_report.json")),
+				    Scores = Record.ToTable(Source[kmeans][silhouette_by_k]),
+				    Renamed = Table.RenameColumns(Scores, {{"Name", "Number of Segments"}, {"Value", "Silhouette"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Number of Segments", Int64.Type}, {"Silhouette", type number}}),
+				    Label = Table.AddColumn(Typed, "Segments Tried", each Text.From([Number of Segments]) & " segments", type text)
+				in
+				    Label
+

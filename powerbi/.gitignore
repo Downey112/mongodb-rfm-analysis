@@ -1,0 +1,8 @@
+# Power BI Desktop local caches — never commit
+*.pbi
+.pbi/
+.pbit
+
+# OS noise
+Thumbs.db
+.DS_Store

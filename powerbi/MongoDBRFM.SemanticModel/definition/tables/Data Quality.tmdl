@@ -1,0 +1,86 @@
+table 'Data Quality'
+	lineageTag: 10000000-0000-0000-0000-0000000000d0
+
+	measure 'Segments Chosen' = CALCULATE(MAX('Data Quality'[Numeric Result]), 'Data Quality'[Check] = "Number of segments chosen (k)")
+		formatString: 0
+		lineageTag: 10000000-0000-0000-0000-000000000110
+
+	measure 'Unknown Customer Orders' = CALCULATE(MAX('Data Quality'[Numeric Result]), 'Data Quality'[Check] = "Orders pointing to an unknown customer")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000111
+
+	measure 'Orders Missing State or Channel' = CALCULATE(MAX('Data Quality'[Numeric Result]), 'Data Quality'[Check] = "Orders missing state or channel")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000112
+
+	measure 'Customers Missing Attributes' = CALCULATE(MAX('Data Quality'[Numeric Result]), 'Data Quality'[Check] = "Customers missing attributes")
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000113
+
+	column 'Check Group'
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-0000000000d1
+		summarizeBy: none
+		sourceColumn: Check Group
+
+	column Check
+		dataType: string
+		isKey
+		lineageTag: 10000000-0000-0000-0000-0000000000d2
+		summarizeBy: none
+		sourceColumn: Check
+
+	column Result
+		dataType: string
+		lineageTag: 10000000-0000-0000-0000-0000000000d3
+		summarizeBy: none
+		sourceColumn: Result
+
+	column 'Numeric Result'
+		dataType: double
+		isHidden
+		formatString: #,0.####
+		lineageTag: 10000000-0000-0000-0000-0000000000d4
+		summarizeBy: sum
+		sourceColumn: Numeric Result
+
+	partition 'Data Quality' = m
+		mode: import
+		source =
+				let
+				    Source = Json.Document(File.Contents(DataRoot & "\data_quality_report.json")),
+				    Report = Source,
+				    Kmeans = Report[kmeans],
+				    Recon = Report[reconciliation],
+				    Integrity = Report[integrity],
+				    Rows = Table.FromRecords({
+				        [Check Group = "Run", Check = "Report generated", Result = DateTime.ToText(DateTimeZone.RemoveZone(DateTimeZone.FromText(Report[generated_at])), "d MMM yyyy, h:mm tt", "en-US") & " UTC", #"Numeric Result" = null],
+				        [Check Group = "Run", Check = "Random seed", Result = Text.From(Report[seed]), #"Numeric Result" = Report[seed]],
+				        [Check Group = "Run", Check = "Customers generated", Result = Text.From(Report[n_customers]), #"Numeric Result" = Report[n_customers]],
+				        [Check Group = "Run", Check = "Orders generated", Result = Text.From(Report[n_orders]), #"Numeric Result" = Report[n_orders]],
+				        [Check Group = "Coverage", Check = "First order date", Result = Date.ToText(Date.FromText(Report[order_date_min]), "d MMM yyyy", "en-US"), #"Numeric Result" = null],
+				        [Check Group = "Coverage", Check = "Last order date", Result = Date.ToText(Date.FromText(Report[order_date_max]), "d MMM yyyy", "en-US"), #"Numeric Result" = null],
+				        [Check Group = "Coverage", Check = "Snapshot date", Result = Date.ToText(Date.FromText(Report[snapshot_date]), "d MMM yyyy", "en-US"), #"Numeric Result" = null],
+				        [Check Group = "Data Quality", Check = "Customers with no completed order", Result = Text.From(Report[customers_with_zero_valid_orders]), #"Numeric Result" = Report[customers_with_zero_valid_orders]],
+				        [Check Group = "Data Quality", Check = "Orders with a negative total", Result = Text.From(Report[orders_with_negative_total]), #"Numeric Result" = Report[orders_with_negative_total]],
+				        [Check Group = "Data Quality", Check = "Orders missing state or channel", Result = Text.From(Report[orders_with_missing_state_or_channel]), #"Numeric Result" = Report[orders_with_missing_state_or_channel]],
+				        [Check Group = "Data Quality", Check = "Orders pointing to an unknown customer", Result = Text.From(Integrity[orphan_order_customer_ids]), #"Numeric Result" = Integrity[orphan_order_customer_ids]],
+				        [Check Group = "Data Quality", Check = "Customers missing attributes", Result = Text.From(Integrity[customers_missing_attributes]), #"Numeric Result" = Integrity[customers_missing_attributes]],
+				        [Check Group = "Reconciliation", Check = "Customers in MongoDB result", Result = Text.From(Recon[customers_aggregation]), #"Numeric Result" = Recon[customers_aggregation]],
+				        [Check Group = "Reconciliation", Check = "Customers in pandas check", Result = Text.From(Recon[customers_reference]), #"Numeric Result" = Recon[customers_reference]],
+				        [Check Group = "Reconciliation", Check = "Customers missing from either side", Result = Text.From(Recon[customers_missing_from_either_side]), #"Numeric Result" = Recon[customers_missing_from_either_side]],
+				        [Check Group = "Reconciliation", Check = "Order count difference", Result = Text.From(Recon[frequency_abs_diff_sum]), #"Numeric Result" = Recon[frequency_abs_diff_sum]],
+				        [Check Group = "Reconciliation", Check = "Recency difference (days)", Result = Text.From(Recon[recency_abs_diff_sum]), #"Numeric Result" = Recon[recency_abs_diff_sum]],
+				        [Check Group = "Reconciliation", Check = "Spend difference (sen)", Result = Text.From(Recon[monetary_cents_abs_diff_sum]), #"Numeric Result" = Recon[monetary_cents_abs_diff_sum]],
+				        [Check Group = "Reconciliation", Check = "Revenue in MongoDB result (RM)", Result = Number.ToText(Recon[monetary_cents_total_aggregation] / 100, "N2", "en-US"), #"Numeric Result" = Recon[monetary_cents_total_aggregation] / 100],
+				        [Check Group = "Reconciliation", Check = "Revenue in pandas check (RM)", Result = Number.ToText(Recon[monetary_cents_total_reference] / 100, "N2", "en-US"), #"Numeric Result" = Recon[monetary_cents_total_reference] / 100],
+				        [Check Group = "Reconciliation", Check = "Revenue in raw valid orders (RM)", Result = Number.ToText(Recon[monetary_cents_total_valid_orders] / 100, "N2", "en-US"), #"Numeric Result" = Recon[monetary_cents_total_valid_orders] / 100],
+				        [Check Group = "Reconciliation", Check = "Reconciliation result", Result = if Recon[passed] then "Passed" else "Failed", #"Numeric Result" = null],
+				        [Check Group = "Clustering", Check = "Number of segments chosen (k)", Result = Text.From(Kmeans[k_selected]), #"Numeric Result" = Kmeans[k_selected]],
+				        [Check Group = "Clustering", Check = "Random state", Result = Text.From(Kmeans[random_state]), #"Numeric Result" = Kmeans[random_state]],
+				        [Check Group = "Clustering", Check = "Preparation steps", Result = "Log transform, then standard scaling", #"Numeric Result" = null],
+				        [Check Group = "Clustering", Check = "Cluster to segment mapping", Result = Text.Combine(List.Transform(Record.FieldNames(Kmeans[cluster_to_segment_mapping]), each "Cluster " & _ & " = " & Record.Field(Kmeans[cluster_to_segment_mapping], _)), ", "), #"Numeric Result" = null]
+				    }, type table [Check Group = text, Check = text, Result = text, #"Numeric Result" = nullable number])
+				in
+				    Rows
+

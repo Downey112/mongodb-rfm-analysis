@@ -1,0 +1,210 @@
+table 'Segment Summary'
+	lineageTag: 10000000-0000-0000-0000-000000000080
+
+	measure 'Average Days Since Last Order' = AVERAGE('Segment Summary'[Mean Days Since Last Order])
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-0000000000c0
+
+	measure 'Average Orders per Customer' = AVERAGE('Segment Summary'[Mean Orders per Customer])
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-0000000000c1
+
+	measure 'Average Spend per Customer (RM)' = AVERAGE('Segment Summary'[Mean Spend (RM)])
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-0000000000c2
+
+	measure 'Segment Engagement Score' = AVERAGE('Segment Summary'[Mean Engagement Score])
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-0000000000c3
+
+	measure 'Customers in Segments' = SUM('Segment Summary'[Customers in Segment])
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-0000000000c4
+
+	column Segment
+		dataType: string
+		isKey
+		lineageTag: 10000000-0000-0000-0000-000000000081
+		summarizeBy: none
+		sourceColumn: Segment
+
+	column 'Customers in Segment'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 10000000-0000-0000-0000-000000000082
+		summarizeBy: sum
+		sourceColumn: Customers in Segment
+
+	column 'Mean Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000083
+		summarizeBy: average
+		sourceColumn: Mean Days Since Last Order
+
+	column 'Median Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000084
+		summarizeBy: average
+		sourceColumn: Median Days Since Last Order
+
+	column 'Std Dev Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000085
+		summarizeBy: average
+		sourceColumn: Std Dev Days Since Last Order
+
+	column 'Q1 Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000086
+		summarizeBy: average
+		sourceColumn: Q1 Days Since Last Order
+
+	column 'Q3 Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000087
+		summarizeBy: average
+		sourceColumn: Q3 Days Since Last Order
+
+	column 'Mean Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000088
+		summarizeBy: average
+		sourceColumn: Mean Orders per Customer
+
+	column 'Median Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000089
+		summarizeBy: average
+		sourceColumn: Median Orders per Customer
+
+	column 'Std Dev Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-00000000008a
+		summarizeBy: average
+		sourceColumn: Std Dev Orders per Customer
+
+	column 'Q1 Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-00000000008b
+		summarizeBy: average
+		sourceColumn: Q1 Orders per Customer
+
+	column 'Q3 Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-00000000008c
+		summarizeBy: average
+		sourceColumn: Q3 Orders per Customer
+
+	column 'Mean Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000008d
+		summarizeBy: average
+		sourceColumn: Mean Spend (RM)
+
+	column 'Median Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000008e
+		summarizeBy: average
+		sourceColumn: Median Spend (RM)
+
+	column 'Std Dev Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-00000000008f
+		summarizeBy: average
+		sourceColumn: Std Dev Spend (RM)
+
+	column 'Q1 Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000090
+		summarizeBy: average
+		sourceColumn: Q1 Spend (RM)
+
+	column 'Q3 Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000091
+		summarizeBy: average
+		sourceColumn: Q3 Spend (RM)
+
+	column 'Mean Engagement Score'
+		dataType: double
+		formatString: 0.000
+		lineageTag: 10000000-0000-0000-0000-000000000092
+		summarizeBy: average
+		sourceColumn: Mean Engagement Score
+
+	column 'IQR Days Since Last Order'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000093
+		summarizeBy: average
+		sourceColumn: IQR Days Since Last Order
+
+	column 'IQR Orders per Customer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10000000-0000-0000-0000-000000000094
+		summarizeBy: average
+		sourceColumn: IQR Orders per Customer
+
+	column 'IQR Spend (RM)'
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 10000000-0000-0000-0000-000000000095
+		summarizeBy: average
+		sourceColumn: IQR Spend (RM)
+
+	column 'Percent of Customers'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 10000000-0000-0000-0000-000000000096
+		summarizeBy: average
+		sourceColumn: Percent of Customers
+
+	partition 'Segment Summary' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataRoot & "\segment_summary.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {
+				        {"segment", type text}, {"customers", Int64.Type},
+				        {"recency_days_mean", type number}, {"recency_days_median", type number}, {"recency_days_std", type number},
+				        {"recency_days_q1", type number}, {"recency_days_q3", type number},
+				        {"frequency_mean", type number}, {"frequency_median", type number}, {"frequency_std", type number},
+				        {"frequency_q1", type number}, {"frequency_q3", type number},
+				        {"monetary_rm_mean", type number}, {"monetary_rm_median", type number}, {"monetary_rm_std", type number},
+				        {"monetary_rm_q1", type number}, {"monetary_rm_q3", type number},
+				        {"engagement_score_mean", type number}, {"recency_days_iqr", type number},
+				        {"frequency_iqr", type number}, {"monetary_rm_iqr", type number}, {"share_pct", type number}
+				    }),
+				    Renamed = Table.RenameColumns(Typed, {
+				        {"segment", "Segment"}, {"customers", "Customers in Segment"},
+				        {"recency_days_mean", "Mean Days Since Last Order"}, {"recency_days_median", "Median Days Since Last Order"},
+				        {"recency_days_std", "Std Dev Days Since Last Order"}, {"recency_days_q1", "Q1 Days Since Last Order"},
+				        {"recency_days_q3", "Q3 Days Since Last Order"}, {"recency_days_iqr", "IQR Days Since Last Order"},
+				        {"frequency_mean", "Mean Orders per Customer"}, {"frequency_median", "Median Orders per Customer"},
+				        {"frequency_std", "Std Dev Orders per Customer"}, {"frequency_q1", "Q1 Orders per Customer"},
+				        {"frequency_q3", "Q3 Orders per Customer"}, {"frequency_iqr", "IQR Orders per Customer"},
+				        {"monetary_rm_mean", "Mean Spend (RM)"}, {"monetary_rm_median", "Median Spend (RM)"},
+				        {"monetary_rm_std", "Std Dev Spend (RM)"}, {"monetary_rm_q1", "Q1 Spend (RM)"},
+				        {"monetary_rm_q3", "Q3 Spend (RM)"}, {"monetary_rm_iqr", "IQR Spend (RM)"},
+				        {"engagement_score_mean", "Mean Engagement Score"}, {"share_pct", "Percent of Customers"}
+				    })
+				in
+				    Renamed
+
