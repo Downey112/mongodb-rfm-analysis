@@ -1,0 +1,22 @@
+# Secrets / environment
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# uv lock is committed; build artifacts are not
+dist/
+build/
+
+# Generated data (regenerable deterministically from SEED)
+data/
+
+# OS / editor noise
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,30 @@
+[project]
+name = "ecomm-rfm"
+version = "0.1.0"
+description = "E-Commerce customer behaviour & RFM analysis: synthetic Malaysian e-commerce orders -> MongoDB -> aggregation -> K-Means -> Power BI CSVs."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scikit-learn>=1.3",
+    "pymongo>=4.6",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+ecomm-rfm = "ecomm_rfm.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ecomm_rfm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

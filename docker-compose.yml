@@ -1,0 +1,25 @@
+# Local development MongoDB only. Binds to loopback so the database is not
+# exposed to the network. Credentials come from .env (never committed).
+services:
+  mongo:
+    image: mongo:7
+    container_name: ecomm-rfm-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME:-rfm_dev}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-changeme}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      # mongosh is present in the official image; ping needs no auth.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  mongo_data:
+    name: ecomm-rfm-mongo-data
